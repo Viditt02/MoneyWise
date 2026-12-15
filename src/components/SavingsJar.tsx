@@ -1,5 +1,5 @@
 /**
- * Original vector Savings Jar visual for MoneyWise (Annexure B.3 optional enhancement).
+ * Original vector Savings Jar visual for MoneyWise.
  * Mirrors the student's positive available savings progress (capped at 100%)
  * without double-counting money.
  */

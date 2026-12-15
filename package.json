@@ -1,6 +1,6 @@
 {
   "name": "moneywise-pocket-money-tracker",
-  "description": "MoneyWise — Browser-only Pocket Money & Savings Tracker for Ignite AI Buildathon 2026 (BUILD - Financial Literacy).",
+  "description": "MoneyWise — Browser-only pocket money and savings tracker for students.",
   "private": true,
   "version": "1.0.0",
   "type": "module",

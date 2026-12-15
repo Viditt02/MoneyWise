@@ -19,8 +19,8 @@ export function HelpAboutView({
           Help &amp; About MoneyWise
         </h1>
         <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
-          Small savings. Smarter decisions. Built for the Ignite AI Buildathon 2026 (BUILD –
-          Financial Literacy track).
+          Small savings. Smarter decisions. A browser-based pocket money and savings tracker for
+          students in Classes 9–12.
         </p>
       </div>
 

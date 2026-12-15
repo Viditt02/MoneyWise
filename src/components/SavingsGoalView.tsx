@@ -337,7 +337,7 @@ export function SavingsGoalView({
         </section>
       )}
 
-      {/* No-Spend Streak Tracker (Annexure B.3 optional enhancement) */}
+      {/* No-Spend Streak Tracker */}
       <section
         aria-label="No-spend streak tracker"
         className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900"
