@@ -4,7 +4,7 @@
 
 MoneyWise is a browser-based pocket money and savings tracker designed for students in Classes 9–12 to record fictional income and expenses, explore spending habits, track a savings goal, and understand how everyday spending choices affect savings.
 
-- **Live Demo:** [https://moneywise-pocket-money-savings-tracker-161588867095.asia-east1.run.app]
+- **Live Demo:** [https://moneywise-ignite.ai.studio]
 - **Explanation Video:** `[Add video link]`
 
 ---
@@ -107,9 +107,7 @@ No environment variables or API keys are needed.
 - Data is saved locally in your current browser under `moneywise_app_data_v1` (transactions, savings goal, monthly budget, and theme preference).
 - Clearing browser site data or closing a private/incognito window will erase locally stored records.
 - Do not enter real personal or banking details.
-
-> MoneyWise is an educational demonstration of financial literacy. Use fictional data only. Calculations and insights are for learning purposes and do not constitute financial advice.
-
+  
 ---
 
 ## Tools & Libraries Used (Disclosure)
