@@ -151,12 +151,14 @@ export function generateSmartAlerts(
 
     if (topCategories.length === 1) {
       const top = topCategories[0];
+      const pluralCategories = new Set(['Food & Snacks', 'Books & Stationery', 'School Supplies', 'Other Expenses']);
+      const verb = pluralCategories.has(top.category) ? 'are' : 'is';
       alerts.push({
         id: 'mandatory-spending-share',
         mandatory: true,
         categoryLabel: 'Spending Breakdown',
         title: `Highest spending: ${top.category}`,
-        message: `${top.category} account for ${shareText} of your spending (${formatINR(top.amountPaise)} out of ${formatINR(summary.totalExpensePaise)}).`,
+        message: `${top.category} ${verb} ${shareText} of your spending (${formatINR(top.amountPaise)} out of ${formatINR(summary.totalExpensePaise)}).`,
         severity: top.sharePercent >= 50 ? 'warning' : 'info',
         formula: 'Category Spending Share = (Category Expenses ÷ Total Expenses) × 100',
         calculationSteps: [

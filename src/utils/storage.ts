@@ -50,7 +50,6 @@ export function createEmptyStoredData(theme: ThemePreference = 'light'): MoneyWi
     savingsGoal: null,
     monthlyBudget: null,
     theme,
-    isDemoData: false,
   };
 }
 
@@ -262,7 +261,6 @@ export function loadAppData(adapter?: StorageAdapter | null): StorageLoadResult 
   }
 
   const theme: ThemePreference = envelope.theme === 'dark' ? 'dark' : 'light';
-  const isDemoData = Boolean(envelope.isDemoData);
 
   let corruptionWarning: string | null = null;
   if (skippedRecordsCount > 0 || goalInvalid || budgetInvalid) {
@@ -286,7 +284,6 @@ export function loadAppData(adapter?: StorageAdapter | null): StorageLoadResult 
       savingsGoal,
       monthlyBudget,
       theme,
-      isDemoData,
     },
     corruptionWarning,
     storageUnavailable: false,

@@ -15,10 +15,26 @@ MoneyWise is a browser-based pocket money and savings tracker designed for stude
 - **Saved History:** Automatically sorted newest date first (with creation time tiebreaker for same-day entries), persisted in browser `localStorage` across refreshes, with a desktop table and mobile card layout.
 - **Search & Filters:** Combine case-insensitive search (category or note), type filter, category filter, quick date ranges (`All Time`, `Today`, `Last 7 Days`, `This Month`), and inclusive custom date ranges without altering saved data.
 - **Dashboard & Charts:** Shows Total Money Received, Total Money Spent, Current Balance (including negative balances accurately), Savings Rate, a Spending by Category doughnut chart, and an Income vs. Expenses bar chart for the last 7 calendar days.
-- **Savings Goal, Savings Jar & No-Spend Streak:** Track one active goal with a progress bar, visual Savings Jar, 25% / 50% / 75% / 100% milestones, required daily savings estimate, and consecutive no-spend day streak.
-- **Dynamic Smart Alerts:** Rule-based alerts that update live from recorded entries—including daily savings needed, highest spending category share (with tie detection), budget thresholds, 7-day comparisons, and active streaks—each with an expandable **“How is this calculated?”** breakdown.
+- **Savings Goal, Savings Jar, Milestones, Badges & No-Spend Streak:** Track one active goal with a progress bar, visual Savings Jar, 25% / 50% / 75% / 100% milestones, earned Savings Badges, required daily savings estimate, and consecutive no-spend day streak.
+- **Dynamic Smart Alerts & Money Coach:** Rule-based alerts that update live from recorded entries—including daily savings needed, highest spending category share (with tie detection), budget thresholds, 7-day comparisons, and active streaks—each with an expandable **“How is this calculated?”** breakdown, plus the interactive **MoneyWise Money Coach** for practical, numbers-based next steps.
 - **What-If Lab & Monthly Budget Planner:** Simulate reducing any expense category by 0%–100% without changing real records, and set an optional monthly spending limit for the current calendar month.
-- **Sample Data & Themes:** Includes one-click fictional sample data, isolated app reset, and persisted light/dark themes.
+- **Reset & Themes:** Includes isolated app reset and persisted light/dark themes.
+
+---
+
+## Screenshots
+
+### Dashboard (Desktop)
+![MoneyWise Desktop Dashboard](docs/screenshots/dashboard-desktop.png)
+
+### Savings Goal, Savings Jar, No-Spend Streak & Badges
+![MoneyWise Savings Goal and Badges](docs/screenshots/goal-badges-desktop.png)
+
+### Smart Alerts, Money Coach & What-If Lab
+![MoneyWise Insights, Money Coach, and What-If Lab](docs/screenshots/insights-coach-desktop.png)
+
+### Mobile Responsive View
+<img src="docs/screenshots/dashboard-mobile.png" alt="MoneyWise Mobile Dashboard" width="320" />
 
 ---
 
@@ -63,8 +79,8 @@ All amounts are stored internally as integer **paise** (`₹1 = 100 paise`) to p
     │   ├── validation.ts           # Form and date-range validation
     │   ├── calculations.ts         # Totals, breakdowns, goals, budgets, streaks, What-If
     │   ├── alerts.ts               # Rule-based smart alert engine
+    │   ├── coach.ts                # Data-driven Money Coach & Savings Badges
     │   ├── storage.ts              # Versioned localStorage load, save, and recovery
-    │   ├── sampleData.ts           # Relative-date fictional sample dataset
     │   └── moneywise.test.ts       # Automated unit tests
     └── components/                 # Reusable views, charts, forms, and dialogs
 ```

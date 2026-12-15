@@ -75,7 +75,6 @@ export interface MoneyWiseStoredData {
   savingsGoal: SavingsGoal | null;
   monthlyBudget: MonthlyBudget | null;
   theme: ThemePreference;
-  isDemoData: boolean;
 }
 
 export type DatePreset = 'all' | 'today' | 'last_7_days' | 'this_month' | 'custom';

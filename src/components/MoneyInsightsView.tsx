@@ -1,8 +1,15 @@
 import { useEffect, useMemo, useState } from 'react';
-import { FlaskConical, RotateCcw } from 'lucide-react';
+import {
+  CheckCircle2,
+  Compass,
+  FlaskConical,
+  MessageSquareText,
+  RotateCcw,
+} from 'lucide-react';
 import {
   EXPENSE_CATEGORIES,
   type ExpenseCategory,
+  type MonthlyBudget,
   type SavingsGoal,
   type SmartAlert,
   type Transaction,
@@ -12,6 +19,7 @@ import {
   calculateCategoryBreakdown,
   calculateWhatIfScenario,
 } from '../utils/calculations';
+import { generateMoneyCoachPlan, type CoachTopicId } from '../utils/coach';
 import { formatINR, formatPercent } from '../utils/currency';
 import { WhatIfComparisonChart } from './Charts';
 import { SmartAlertCard } from './SmartAlertCard';
@@ -19,6 +27,7 @@ import { SmartAlertCard } from './SmartAlertCard';
 interface MoneyInsightsViewProps {
   transactions: Transaction[];
   savingsGoal: SavingsGoal | null;
+  monthlyBudget: MonthlyBudget | null;
   currentBalancePaise: number;
   alerts: SmartAlert[];
   todayStr: string;
@@ -34,6 +43,7 @@ const PERIOD_OPTIONS: Array<{ value: WhatIfPeriod; label: string }> = [
 export function MoneyInsightsView({
   transactions,
   savingsGoal,
+  monthlyBudget,
   currentBalancePaise,
   alerts,
   todayStr,
@@ -44,12 +54,21 @@ export function MoneyInsightsView({
     [transactions]
   );
 
+  const coachPlan = useMemo(
+    () => generateMoneyCoachPlan(transactions, savingsGoal, monthlyBudget, todayStr),
+    [transactions, savingsGoal, monthlyBudget, todayStr]
+  );
+
   const defaultCategory: ExpenseCategory =
     allBreakdown.length > 0 ? allBreakdown[0].category : 'Food & Snacks';
 
   const [selectedCategory, setSelectedCategory] = useState<ExpenseCategory>(defaultCategory);
   const [reductionPercent, setReductionPercent] = useState<number>(25);
   const [period, setPeriod] = useState<WhatIfPeriod>('all');
+  const [activeCoachTopic, setActiveCoachTopic] = useState<CoachTopicId>('goal');
+
+  const selectedTopic =
+    coachPlan.topics.find((t) => t.id === activeCoachTopic) ?? coachPlan.topics[0];
 
   // If the user hasn't picked a category with data yet and new data arrives, keep valid category
   useEffect(() => {
@@ -141,6 +160,133 @@ export function MoneyInsightsView({
           </div>
         </section>
       )}
+
+      {/* MoneyWise Money Coach: Practical Next Steps & Interactive Q&A */}
+      <section
+        aria-label="MoneyWise Money Coach"
+        className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6 dark:border-slate-800 dark:bg-slate-900"
+      >
+        <div className="flex items-start gap-3 border-b border-slate-100 pb-4 dark:border-slate-800">
+          <div
+            className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#D1FAE5] text-[#047857] dark:bg-emerald-950/60 dark:text-emerald-300"
+            aria-hidden="true"
+          >
+            <Compass className="h-5 w-5" />
+          </div>
+          <div>
+            <div className="flex flex-wrap items-center gap-x-2 text-xs text-slate-500 dark:text-slate-400">
+              <span className="font-medium text-[#047857] dark:text-emerald-400">
+                Data-Driven Coaching
+              </span>
+              <span aria-hidden="true">·</span>
+              <span>Calculated locally from your own entries (educational guidance only).</span>
+            </div>
+            <h2 className="mt-0.5 text-lg font-bold text-slate-900 dark:text-slate-100">
+              MoneyWise Money Coach
+            </h2>
+            <p className="mt-1 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
+              {coachPlan.summaryLine}
+            </p>
+          </div>
+        </div>
+
+        {/* Prioritized Action Steps */}
+        {coachPlan.actionSteps.length > 0 && (
+          <div className="mt-5">
+            <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+              Practical Next Steps
+            </h3>
+            <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-2">
+              {coachPlan.actionSteps.map((step) => {
+                const borderAccent =
+                  step.priority === 'high'
+                    ? 'border-l-amber-500'
+                    : step.priority === 'positive'
+                      ? 'border-l-[#16A34A]'
+                      : 'border-l-[#047857]';
+                return (
+                  <article
+                    key={step.id}
+                    className={`rounded-lg border border-slate-200 border-l-4 ${borderAccent} bg-slate-50/70 p-4 dark:border-slate-800 dark:bg-slate-950/60`}
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <h4 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                        {step.title}
+                      </h4>
+                      <span className="text-xs font-semibold text-[#047857] tabular-nums dark:text-emerald-400">
+                        {step.impactLabel}
+                      </span>
+                    </div>
+                    <p className="mt-1.5 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+                      {step.detail}
+                    </p>
+                  </article>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {/* Interactive Coach Q&A */}
+        {selectedTopic && (
+          <div className="mt-5 border-t border-slate-100 pt-5 dark:border-slate-800">
+            <div className="flex items-center gap-2">
+              <MessageSquareText
+                className="h-4 w-4 text-[#047857] dark:text-emerald-400"
+                aria-hidden="true"
+              />
+              <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                Ask the Coach About Your Data
+              </h3>
+            </div>
+
+            <div
+              className="mt-3 flex flex-wrap gap-2"
+              role="group"
+              aria-label="Coaching questions"
+            >
+              {coachPlan.topics.map((topic) => {
+                const isSelected = topic.id === selectedTopic.id;
+                return (
+                  <button
+                    key={topic.id}
+                    type="button"
+                    onClick={() => setActiveCoachTopic(topic.id)}
+                    aria-pressed={isSelected}
+                    className={`min-h-[38px] rounded-lg px-3 py-1.5 text-left text-xs font-medium transition-colors ${
+                      isSelected
+                        ? 'bg-[#047857] text-white dark:bg-emerald-600'
+                        : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800'
+                    }`}
+                  >
+                    {topic.question}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="mt-4 rounded-lg border border-emerald-200/80 bg-[#D1FAE5]/30 p-4 dark:border-emerald-900/60 dark:bg-emerald-950/30">
+              <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                {selectedTopic.headline}
+              </p>
+              <p className="mt-1.5 text-xs leading-relaxed text-slate-700 dark:text-slate-300">
+                {selectedTopic.answer}
+              </p>
+              <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 border-t border-emerald-200/70 pt-2.5 text-xs text-slate-600 tabular-nums dark:border-emerald-900/50 dark:text-slate-300">
+                {selectedTopic.keyNumbers.map((item) => (
+                  <li key={item} className="inline-flex items-center gap-1.5 font-medium">
+                    <CheckCircle2
+                      className="h-3.5 w-3.5 shrink-0 text-[#047857] dark:text-emerald-400"
+                      aria-hidden="true"
+                    />
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        )}
+      </section>
 
       {/* Optional Enhancement: MoneyWise What-If Lab */}
       <section

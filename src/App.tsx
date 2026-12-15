@@ -8,7 +8,6 @@ import {
   Plus,
   Receipt,
   RotateCcw,
-  Sparkles,
   Sun,
   Target,
   Wallet,
@@ -33,9 +32,9 @@ import {
   sortTransactions,
 } from './utils/calculations';
 import { generateSmartAlerts } from './utils/alerts';
+import { calculateSavingsBadges } from './utils/coach';
 import { formatINR } from './utils/currency';
 import { formatDisplayDate, getTodayDateString } from './utils/date';
-import { createSampleDataset } from './utils/sampleData';
 import {
   clearMoneyWiseStorage,
   createEmptyStoredData,
@@ -77,7 +76,6 @@ const NAV_ITEMS: Array<{
 
 type PendingConfirm =
   | { kind: 'delete_tx'; transaction: Transaction }
-  | { kind: 'load_sample' }
   | { kind: 'reset_app' }
   | { kind: 'remove_goal' }
   | { kind: 'remove_budget' }
@@ -160,6 +158,11 @@ export default function App() {
     return () => window.clearInterval(interval);
   }, []);
 
+  // Reset scroll to top immediately when switching views
+  useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+  }, [activeSection]);
+
   // Persist helper: computes next state synchronously from ref, updates React state,
   // and writes to localStorage immediately with accurate error reporting.
   const commitState = useCallback(
@@ -228,6 +231,17 @@ export default function App() {
     [appData.transactions, appData.savingsGoal, appData.monthlyBudget, todayStr]
   );
 
+  const savingsBadges = useMemo(
+    () =>
+      calculateSavingsBadges(
+        appData.transactions,
+        appData.savingsGoal,
+        appData.monthlyBudget,
+        todayStr
+      ),
+    [appData.transactions, appData.savingsGoal, appData.monthlyBudget, todayStr]
+  );
+
   const hasAnyUserData =
     appData.transactions.length > 0 ||
     appData.savingsGoal !== null ||
@@ -263,7 +277,6 @@ export default function App() {
       // Edit existing entry while preserving ID and original createdAt
       const saved = commitState((prev) => ({
         ...prev,
-        isDemoData: false,
         transactions: prev.transactions.map((tx) =>
           tx.id === payload.id
             ? {
@@ -299,7 +312,6 @@ export default function App() {
       };
       const saved = commitState((prev) => ({
         ...prev,
-        isDemoData: false,
         transactions: [newTx, ...prev.transactions],
       }));
       setTxModalOpen(false);
@@ -327,20 +339,6 @@ export default function App() {
         saved
           ? `Deleted ${target.category} (${formatINR(target.amountPaise)}).`
           : 'Deleted in session, but browser storage could not be updated.',
-        saved ? 'success' : 'error'
-      );
-      return;
-    }
-
-    if (pendingConfirm.kind === 'load_sample') {
-      const sample = createSampleDataset(todayStr, appData.theme);
-      const saved = commitState(() => sample);
-      setFilters(DEFAULT_FILTERS);
-      setPendingConfirm(null);
-      showToast(
-        saved
-          ? 'Loaded fictional sample dataset.'
-          : 'Loaded sample dataset for this session, but browser storage failed.',
         saved ? 'success' : 'error'
       );
       return;
@@ -381,27 +379,6 @@ export default function App() {
     }
   };
 
-  // Interactive fictional demo mode: prevent duplicate loads & confirm before overwriting existing data
-  const handleRequestSampleData = () => {
-    if (appData.isDemoData && appData.transactions.length > 0) {
-      showToast('Sample dataset is already loaded.', 'info');
-      return;
-    }
-    if (hasAnyUserData || corruptionWarning) {
-      setPendingConfirm({ kind: 'load_sample' });
-      return;
-    }
-    const sample = createSampleDataset(todayStr, appData.theme);
-    const saved = commitState(() => sample);
-    setFilters(DEFAULT_FILTERS);
-    showToast(
-      saved
-        ? 'Loaded fictional sample dataset.'
-        : 'Sample dataset loaded for this session, but browser storage failed.',
-      saved ? 'success' : 'error'
-    );
-  };
-
   // F5: Save Goal
   const handleSaveGoal = (payload: {
     name: string;
@@ -412,7 +389,6 @@ export default function App() {
     const isUpdate = Boolean(appData.savingsGoal);
     const saved = commitState((prev) => ({
       ...prev,
-      isDemoData: false,
       savingsGoal: {
         name: payload.name,
         targetAmountPaise: payload.targetAmountPaise,
@@ -435,7 +411,6 @@ export default function App() {
   const handleSaveBudget = (limitPaise: number) => {
     const saved = commitState((prev) => ({
       ...prev,
-      isDemoData: false,
       monthlyBudget: {
         limitPaise,
         updatedAt: new Date().toISOString(),
@@ -470,20 +445,12 @@ export default function App() {
           tone: 'danger' as const,
         };
       }
-      case 'load_sample':
-        return {
-          title: 'Replace current data with sample data?',
-          description:
-            'Loading the fictional sample dataset will replace your currently stored transactions, savings goal, and monthly budget in this browser.',
-          confirmLabel: 'Load Sample Data',
-          tone: 'primary' as const,
-        };
       case 'reset_app':
         return {
-          title: appData.isDemoData ? 'Clear demo data?' : 'Reset MoneyWise data?',
+          title: 'Reset MoneyWise data?',
           description:
             'This clears all transactions, savings goals, and monthly budgets saved by MoneyWise in this browser. Unrelated website storage is never touched.',
-          confirmLabel: appData.isDemoData ? 'Clear Demo Data' : 'Reset Application',
+          confirmLabel: 'Reset Application',
           tone: 'danger' as const,
         };
       case 'remove_goal':
@@ -563,17 +530,8 @@ export default function App() {
             })}
           </nav>
 
-          {/* Sidebar Utility Controls (Sample Data, Reset, Theme) */}
+          {/* Sidebar Utility Controls (Reset, Theme) */}
           <div className="space-y-2 border-t border-slate-200 p-4 dark:border-slate-800">
-            <button
-              type="button"
-              onClick={handleRequestSampleData}
-              className="flex min-h-[40px] w-full items-center justify-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-800 transition-colors hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800/70 dark:text-slate-200 dark:hover:bg-slate-800 whitespace-nowrap"
-            >
-              <Sparkles className="h-3.5 w-3.5 text-[#047857] dark:text-emerald-400" aria-hidden="true" />
-              <span>Try Sample Data</span>
-            </button>
-
             {hasAnyUserData && (
               <button
                 type="button"
@@ -581,7 +539,7 @@ export default function App() {
                 className="flex min-h-[38px] w-full items-center justify-center gap-2 rounded-lg border border-red-200 px-3 py-1.5 text-xs font-medium text-[#DC2626] transition-colors hover:bg-red-50 dark:border-red-900/60 dark:text-red-400 dark:hover:bg-red-950/40 whitespace-nowrap"
               >
                 <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>{appData.isDemoData ? 'Clear Demo Data' : 'Reset Application'}</span>
+                <span>Reset Application</span>
               </button>
             )}
 
@@ -706,7 +664,6 @@ export default function App() {
                 onDeleteTransaction={(tx) =>
                   setPendingConfirm({ kind: 'delete_tx', transaction: tx })
                 }
-                onLoadSampleData={handleRequestSampleData}
                 onNavigate={setActiveSection}
               />
             )}
@@ -731,6 +688,7 @@ export default function App() {
                 goal={appData.savingsGoal}
                 goalMetrics={goalMetrics}
                 streakMetrics={streakMetrics}
+                badges={savingsBadges}
                 currentBalancePaise={summary.currentBalancePaise}
                 todayStr={todayStr}
                 onSaveGoal={handleSaveGoal}
@@ -742,6 +700,7 @@ export default function App() {
               <MoneyInsightsView
                 transactions={sortedTransactions}
                 savingsGoal={appData.savingsGoal}
+                monthlyBudget={appData.monthlyBudget}
                 currentBalancePaise={summary.currentBalancePaise}
                 alerts={smartAlerts}
                 todayStr={todayStr}
@@ -761,7 +720,6 @@ export default function App() {
 
             {activeSection === 'help' && (
               <HelpAboutView
-                onLoadSampleData={handleRequestSampleData}
                 onRequestResetApp={() => setPendingConfirm({ kind: 'reset_app' })}
                 hasAnyData={hasAnyUserData}
               />

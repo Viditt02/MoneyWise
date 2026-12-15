@@ -33,13 +33,13 @@ import {
   sortTransactions,
 } from './calculations';
 import { generateSmartAlerts } from './alerts';
+import { calculateSavingsBadges, generateMoneyCoachPlan } from './coach';
 import {
   clearMoneyWiseStorage,
   loadAppData,
   saveAppData,
   type StorageAdapter,
 } from './storage';
-import { createSampleDataset } from './sampleData';
 
 function makeTx(partial: Partial<Transaction> & Pick<Transaction, 'id' | 'date' | 'type' | 'category' | 'amountPaise'>): Transaction {
   return {
@@ -113,7 +113,7 @@ test('Known-answer test case: initial state, edit Food & Snacks, delete Entertai
   const alertDaily1 = alerts1.find((a) => a.id === 'mandatory-daily-savings')!;
   const alertShare1 = alerts1.find((a) => a.id === 'mandatory-spending-share')!;
   assert.match(alertDaily1.message, /Save ₹55 a day to reach your goal in 20 days/);
-  assert.match(alertShare1.message, /Food & Snacks account for 45% of your spending/);
+  assert.match(alertShare1.message, /Food & Snacks are 45% of your spending/);
 
   // Step B: Edit Food & Snacks from ₹450 to ₹350
   txs = txs.map((t) => (t.id === 'out-food' ? { ...t, amountPaise: 35_000 } : t));
@@ -438,14 +438,46 @@ test('Storage preserves corrupted data untouched, handles unsupported versions, 
 
   // Valid round-trip & isolated clear
   const validStore = createMemoryStorage({ other_app_setting: 'must-remain' });
-  const sample: MoneyWiseStoredData = createSampleDataset('2026-12-15', 'dark');
-  const saveRes = saveAppData(sample, validStore);
+  const storedPayload: MoneyWiseStoredData = {
+    version: STORAGE_SCHEMA_VERSION,
+    transactions: [
+      makeTx({
+        id: 'store-tx-1',
+        date: '2026-12-15',
+        type: 'money_in',
+        category: 'Pocket Money',
+        amountPaise: 150000,
+        note: 'Monthly pocket money',
+      }),
+      makeTx({
+        id: 'store-tx-2',
+        date: '2026-12-15',
+        type: 'money_out',
+        category: 'Food & Snacks',
+        amountPaise: 25000,
+        note: 'Canteen lunch',
+      }),
+    ],
+    savingsGoal: {
+      name: 'Headphones',
+      targetAmountPaise: 200000,
+      targetDate: '2027-01-04',
+      createdAt: '2026-12-15T10:00:00.000Z',
+      updatedAt: '2026-12-15T10:00:00.000Z',
+    },
+    monthlyBudget: {
+      limitPaise: 150000,
+      updatedAt: '2026-12-15T10:00:00.000Z',
+    },
+    theme: 'dark',
+  };
+  const saveRes = saveAppData(storedPayload, validStore);
   assert.equal(saveRes.ok, true);
 
   const loadedValid = loadAppData(validStore);
   assert.equal(loadedValid.corruptionWarning, null);
   assert.equal(loadedValid.data.version, STORAGE_SCHEMA_VERSION);
-  assert.equal(loadedValid.data.transactions.length, sample.transactions.length);
+  assert.equal(loadedValid.data.transactions.length, storedPayload.transactions.length);
   assert.equal(loadedValid.data.theme, 'dark');
 
   clearMoneyWiseStorage(validStore);
@@ -460,7 +492,7 @@ test('Storage preserves corrupted data untouched, handles unsupported versions, 
     },
     removeItem: () => {},
   };
-  const failRes = saveAppData(sample, failingStorage);
+  const failRes = saveAppData(storedPayload, failingStorage);
   assert.equal(failRes.ok, false);
   assert.match(failRes.error ?? '', /quota/i);
 });
@@ -508,4 +540,52 @@ test('No-Spend Streak calculates current streak, longest streak, and 7-day count
   assert.equal(resetStreak.currentStreakDays, 0);
   assert.equal(resetStreak.longestStreakDays, 2); // Dec 13–14
 });
+
+// -----------------------------------------------------------------------------
+// 10. MoneyWise Money Coach, Savings Badges & Category Alert Grammar
+// -----------------------------------------------------------------------------
+test('Money Coach produces practical numbers-based next steps and Savings Badges track earned criteria', () => {
+  const today = '2026-12-15';
+  const emptyCoach = generateMoneyCoachPlan([], null, null, today);
+  assert.equal(emptyCoach.hasData, false);
+  assert.equal(emptyCoach.topics.length, 4);
+
+  const txs: Transaction[] = [
+    makeTx({ id: 'k1', date: '2026-12-10', type: 'money_in', category: 'Pocket Money', amountPaise: 150000 }),
+    makeTx({ id: 'k2', date: '2026-12-11', type: 'money_in', category: 'Gifts', amountPaise: 40000 }),
+    makeTx({ id: 'k3', date: '2026-12-11', type: 'money_out', category: 'Food & Snacks', amountPaise: 45000 }),
+    makeTx({ id: 'k4', date: '2026-12-12', type: 'money_out', category: 'Travel', amountPaise: 25000 }),
+    makeTx({ id: 'k5', date: '2026-12-12', type: 'money_out', category: 'Books & Stationery', amountPaise: 20000 }),
+    makeTx({ id: 'k6', date: '2026-12-12', type: 'money_out', category: 'Entertainment', amountPaise: 10000 }),
+  ];
+  const goal: SavingsGoal = {
+    name: 'Headphones',
+    targetAmountPaise: 200000,
+    targetDate: '2027-01-04',
+    createdAt: '2026-12-15T08:00:00.000Z',
+    updatedAt: '2026-12-15T08:00:00.000Z',
+  };
+  const budget = { limitPaise: 120000, updatedAt: '2026-12-15T08:00:00.000Z' };
+
+  // Verify natural plural verb in category share alert
+  const alerts = generateSmartAlerts(txs, goal, budget, today);
+  const shareAlert = alerts.find((a) => a.id === 'mandatory-spending-share');
+  assert.ok(shareAlert?.message.startsWith('Food & Snacks are 45% of your spending'));
+
+  const coach = generateMoneyCoachPlan(txs, goal, budget, today);
+  assert.equal(coach.hasData, true);
+  assert.ok(coach.actionSteps.length >= 2);
+  assert.ok(coach.actionSteps.some((s) => s.title.includes('Food & Snacks')));
+  const goalTopic = coach.topics.find((t) => t.id === 'goal');
+  assert.ok(goalTopic?.headline.includes('₹55/day'));
+
+  const badges = calculateSavingsBadges(txs, goal, budget, today);
+  assert.equal(badges.length, 5);
+  assert.equal(badges.find((b) => b.id === 'badge-first-step')?.earned, true);
+  assert.equal(badges.find((b) => b.id === 'badge-no-spend-3')?.earned, true); // Dec 13, 14, 15 = 3 days
+  assert.equal(badges.find((b) => b.id === 'badge-budget-keeper')?.earned, true); // ₹1,000 <= ₹1,200
+  assert.equal(badges.find((b) => b.id === 'badge-halfway')?.earned, false); // 45% < 50%
+  assert.equal(badges.find((b) => b.id === 'badge-goal-achiever')?.earned, false);
+});
+
 

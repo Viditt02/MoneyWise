@@ -1,14 +1,12 @@
-import { Database, RotateCcw, ShieldCheck, Sparkles } from 'lucide-react';
+import { Database, RotateCcw, ShieldCheck } from 'lucide-react';
 import { EDUCATIONAL_DISCLAIMER } from '../types/moneywise';
 
 interface HelpAboutViewProps {
-  onLoadSampleData: () => void;
   onRequestResetApp: () => void;
   hasAnyData: boolean;
 }
 
 export function HelpAboutView({
-  onLoadSampleData,
   onRequestResetApp,
   hasAnyData,
 }: HelpAboutViewProps) {
@@ -24,27 +22,19 @@ export function HelpAboutView({
         </p>
       </div>
 
-      {/* Quick Demo / Reset Controls */}
+      {/* Application Reset Controls */}
       <section
-        aria-label="Demo and storage actions"
+        aria-label="Storage actions"
         className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900"
       >
         <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
-          Sample Data &amp; Application Reset
+          Application Reset
         </h2>
         <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
-          Explore MoneyWise with a pre-built fictional student dataset (relative to today’s date)
-          or reset MoneyWise’s local browser storage cleanly.
+          Clear all transactions, savings goals, and monthly budgets stored by MoneyWise in this
+          browser to start fresh.
         </p>
         <div className="mt-4 flex flex-wrap gap-3">
-          <button
-            type="button"
-            onClick={onLoadSampleData}
-            className="inline-flex min-h-[42px] items-center gap-2 rounded-lg bg-[#047857] px-4 py-2 text-sm font-medium text-white hover:bg-emerald-800 dark:bg-emerald-600 dark:hover:bg-emerald-500 whitespace-nowrap"
-          >
-            <Sparkles className="h-4 w-4" aria-hidden="true" />
-            <span>Try Sample Data</span>
-          </button>
           <button
             type="button"
             onClick={onRequestResetApp}
